@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>🍒 업무 일지 자동 정리기 | AI StepUp 아카데미</title>
+<style>
+:root {
+  --cherry: #7A1426;
+  --cherry-dark: #5a0d1c;
+  --blush: #F1D2D5;
+  --blush-soft: #FBE9EB;
+  --charcoal: #1A1A1A;
+  --bg: #FFF8F8;
+  --muted: #8a6a6e;
+  --border: #e8c9cd;
+  --doing: #d97706;
+  --doing-bg: #fef3c7;
+  --done-bg: #f4e0e3;
+  --kakao: #FEE500;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--charcoal);
+  line-height: 1.5;
+  font-size: 15px;
+  -webkit-text-size-adjust: 100%;
+}
+.app { max-width: 760px; margin: 0 auto; padding: 16px; }
+
+/* ───── HERO ───── */
+.hero {
+  text-align: center;
+  padding: 48px 20px 36px;
+  background: linear-gradient(135deg, var(--blush) 0%, var(--blush-soft) 100%);
+  border-radius: 16px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+}
+.hero .emoji { font-size: 40px; line-height: 1; display: block; margin-bottom: 12px; }
+.hero h1 {
+  font-size: clamp(48px, 13vw, 96px);
+  margin: 0 0 12px;
+  color: var(--cherry);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.hero .sub {
+  font-size: clamp(14px, 4vw, 18px);
+  color: var(--cherry-dark);
+  margin: 0;
+  font-weight: 700;
+}
+
+/* ───── STATUS BAR ───── */
+.status-bar {
+  display: flex; gap: 10px; align-items: center;
+  background: white; border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px;
+  margin-bottom: 16px; font-size: 13px;
+}
+.status-bar .date { color: var(--cherry); font-weight: 800; font-variant-numeric: tabular-nums; }
+.progress-bar { flex: 1; height: 8px; background: var(--blush); border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--cherry); transition: width 0.3s; }
+.progress-text { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--cherry); }
+
+/* ───── INPUT CARD ───── */
+.input-card {
+  background: var(--blush);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.input-card input[type=text] {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 15px;
+  font-family: inherit;
+  margin-bottom: 10px;
+  color: var(--charcoal);
+}
+.input-card input:focus { outline: 2px solid var(--cherry); outline-offset: 1px; }
+
+.toggle-group {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 8px; font-size: 13px;
+}
+.toggle-label {
+  flex: 0 0 60px; color: var(--cherry); font-weight: 800; font-size: 12px;
+}
+.toggle {
+  display: flex; flex: 1;
+  background: white; border-radius: 8px; padding: 3px;
+  border: 1px solid var(--border);
+}
+.toggle button {
+  flex: 1; background: none; border: none;
+  padding: 8px 2px; border-radius: 6px;
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+  color: var(--muted); font-family: inherit;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.toggle button.active { background: var(--cherry); color: white; }
+.toggle button:hover:not(.active) { background: var(--blush-soft); color: var(--cherry); }
+
+.btn-add {
+  width: 100%; margin-top: 8px;
+  background: var(--cherry); color: white; border: none;
+  padding: 14px; border-radius: 8px; font-weight: 800;
+  font-size: 16px; cursor: pointer;
+  transition: background 0.15s; font-family: inherit;
+}
+.btn-add:hover, .btn-add:focus { background: var(--cherry-dark); }
+
+/* ───── VIEW TABS ───── */
+.view-tabs {
+  display: flex; gap: 4px;
+  margin-bottom: 12px;
+  background: white; border-radius: 10px; padding: 4px;
+  border: 1px solid var(--border);
+}
+.view-tabs button {
+  flex: 1; background: none; border: 2px solid transparent; cursor: pointer;
+  padding: 10px 8px; border-radius: 7px;
+  font-weight: 700; color: var(--muted);
+  font-family: inherit; font-size: 14px;
+  transition: all 0.15s;
+}
+.view-tabs button:hover:not(.active) { background: var(--blush-soft); color: var(--cherry); }
+.view-tabs button.active {
+  background: var(--blush);
+  color: var(--cherry);
+  border-color: var(--cherry);
+}
+.view { margin-bottom: 20px; }
+.view.hidden { display: none; }
+
+/* ───── LIST VIEW ───── */
+.list { display: flex; flex-direction: column; gap: 8px; }
+.task {
+  background: white;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--blush);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.task:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(122,20,38,0.1); }
+.task.doing { border-left-color: var(--doing); background: #fffbf0; }
+.task.done { border-left-color: var(--cherry); opacity: 0.65; }
+.task.done .title { text-decoration: line-through; }
+.task .status-icon { font-size: 18px; flex: 0 0 22px; text-align: center; color: var(--cherry); }
+.task .title { flex: 1; font-weight: 600; word-break: break-word; }
+.task .badges { display: flex; gap: 4px; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; }
+.task .del {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 4px;
+}
+.task .del:hover { color: var(--cherry); background: var(--blush); }
+
+/* ───── BADGE ───── */
+.badge {
+  display: inline-block; padding: 2px 8px;
+  border-radius: 10px; font-size: 11px; font-weight: 700;
+  white-space: nowrap;
+}
+.badge-planned { background: var(--blush); color: var(--cherry); }
+.badge-doing { background: var(--doing-bg); color: #92400e; }
+.badge-done { background: var(--done-bg); color: var(--cherry); }
+.badge-time { background: #eef2ff; color: #4338ca; }
+.badge-prio-low { background: #f3f4f6; color: #6b7280; }
+.badge-prio-mid { background: #fef3c7; color: #92400e; }
+.badge-prio-high { background: var(--blush); color: var(--cherry); }
+
+/* ───── BOARD VIEW ───── */
+.board {
+  display: flex; gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+}
+.board-col {
+  flex: 0 0 86%; min-width: 240px;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 10px;
+  scroll-snap-align: start;
+}
+@media (min-width: 720px) {
+  .board { overflow-x: visible; }
+  .board-col { flex: 1; }
+}
+.board-col h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--cherry);
+  padding: 4px 6px 8px;
+  border-bottom: 2px solid var(--blush);
+  display: flex; align-items: center; gap: 6px;
+}
+.board-col .count {
+  background: var(--blush); color: var(--cherry);
+  font-size: 11px; padding: 1px 8px;
+  border-radius: 10px; font-weight: 800;
+  margin-left: auto;
+}
+.board-task {
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 10px;
+  margin-bottom: 6px;
+  border-left: 3px solid var(--blush);
+  cursor: pointer;
+  font-size: 13px;
+  transition: transform 0.1s;
+}
+.board-task:hover { transform: translateX(2px); }
+.board-task.prio-high { border-left-color: var(--cherry); }
+.board-task.prio-mid { border-left-color: var(--doing); }
+.board-task .bt-title { font-weight: 700; color: var(--charcoal); margin-bottom: 6px; word-break: break-word; }
+.board-task.done .bt-title { text-decoration: line-through; opacity: 0.7; }
+.board-task .bt-meta { display: flex; gap: 4px; font-size: 11px; flex-wrap: wrap; }
+
+/* ───── TABLE VIEW ───── */
+.table-wrap {
+  overflow-x: auto;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 12px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+th {
+  background: var(--blush); color: var(--cherry);
+  font-weight: 800; font-size: 12px;
+}
+td:first-child, th:first-child { padding-left: 14px; }
+td:last-child, th:last-child { padding-right: 14px; text-align: right; }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--blush-soft); }
+.table-title { font-weight: 700; }
+.table-row.done .table-title { text-decoration: line-through; opacity: 0.6; }
+.tbl-del {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 14px; padding: 2px 6px;
+}
+.tbl-del:hover { color: var(--cherry); }
+
+/* ───── EXPORT ───── */
+.export-section {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.export-section h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--cherry);
+  font-weight: 800;
+}
+.export-buttons { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.export-buttons button {
+  flex: 1; min-width: 120px;
+  padding: 12px; border-radius: 8px;
+  border: 2px solid var(--cherry); background: var(--cherry);
+  color: white; font-weight: 800; cursor: pointer;
+  font-size: 14px; transition: all 0.15s; font-family: inherit;
+}
+.export-buttons button:hover { background: var(--cherry-dark); border-color: var(--cherry-dark); }
+.btn-clear {
+  width: 100%; padding: 8px;
+  border: 1px solid var(--border); background: white;
+  color: var(--muted); font-weight: 600; cursor: pointer;
+  border-radius: 6px; font-size: 13px; font-family: inherit;
+}
+.btn-clear:hover { background: var(--blush-soft); color: var(--cherry); }
+
+/* ───── ARCHIVE ───── */
+.archive { border-top: 1px solid var(--border); padding-top: 8px; margin-bottom: 20px; }
+.archive summary { cursor: pointer; font-weight: 800; color: var(--cherry); padding: 10px 4px; list-style: none; font-size: 14px; }
+.archive summary::-webkit-details-marker { display: none; }
+.archive summary::before { content: "▸ "; display: inline-block; }
+.archive[open] summary::before { content: "▾ "; }
+.archive-day { margin: 10px 0; padding: 10px 12px; background: #fff; border-radius: 8px; border: 1px solid var(--border); }
+.archive-day h4 { margin: 0 0 6px; font-size: 13px; color: var(--cherry); font-weight: 800; }
+.archive-day ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--charcoal); }
+.archive-day li { margin: 2px 0; }
+
+.empty {
+  text-align: center; color: var(--muted);
+  padding: 28px 12px; font-size: 14px;
+  background: #fff; border-radius: 8px;
+  border: 1px dashed var(--border);
+}
+
+/* ───── FOOTER ───── */
+.site-footer {
+  margin-top: 24px;
+  padding: 28px 20px;
+  background: var(--cherry);
+  color: white;
+  border-radius: 14px;
+  text-align: center;
+}
+.site-footer h3 {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.site-footer .credit-grid {
+  display: inline-flex; flex-direction: column; gap: 6px;
+  text-align: left; font-size: 13px;
+  margin-bottom: 14px;
+}
+.site-footer .credit-line { opacity: 0.95; }
+.site-footer .credit-line strong { font-weight: 800; margin-right: 4px; color: var(--blush); }
+.site-footer a { color: white; text-decoration: underline; }
+.kakao-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--kakao); color: #3A1D1D;
+  padding: 10px 18px; border-radius: 999px;
+  text-decoration: none; font-weight: 800; font-size: 14px;
+  transition: transform 0.1s;
+}
+.kakao-btn:hover { transform: translateY(-1px); }
+
+@media (min-width: 600px) {
+  .app { padding: 24px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HERO -->
+  <section class="hero">
+    <span class="emoji">🍒</span>
+    <h1>업무 일지<br>자동 정리기</h1>
+    <p class="sub">키워드 한 줄로 끝내는 오늘의 업무 보고</p>
+  </section>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <span class="date" id="today-date">—</span>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <span class="progress-text" id="progress-text">0/0</span>
+  </div>
+
+  <!-- INPUT -->
+  <section class="input-card">
+    <input type="text" id="task-title" placeholder="오늘 한 일 키워드… (예: 회의록 정리)" autocomplete="off" />
+
+    <div class="toggle-group">
+      <span class="toggle-label">상태</span>
+      <div class="toggle" data-field="status">
+        <button type="button" data-val="planned" class="active">예정</button>
+        <button type="button" data-val="doing">진행중</button>
+        <button type="button" data-val="done">완료</button>
+      </div>
+    </div>
+
+    <div class="toggle-group">
+      <span class="toggle-label">소요시간</span>
+      <div class="toggle" data-field="duration">
+        <button type="button" data-val="m30">30분</button>
+        <button type="button" data-val="h1" class="active">1시간</button>
+        <button type="button" data-val="h2">2시간</button>
+        <button type="button" data-val="h4">4시간</button>
+        <button type="button" data-val="full">종일</button>
+      </div>
+    </div>
+
+    <div class="toggle-group">
+      <span class="toggle-label">우선순위</span>
+      <div class="toggle" data-field="priority">
+        <button type="button" data-val="high">상</button>
+        <button type="button" data-val="mid" class="active">중</button>
+        <button type="button" data-val="low">하</button>
+      </div>
+    </div>
+
+    <button class="btn-add" id="btn-add" type="button">＋ 추가하기</button>
+  </section>
+
+  <!-- VIEW TABS -->
+  <div class="view-tabs" role="tablist">
+    <button type="button" data-view="list" class="active">📋 목록</button>
+    <button type="button" data-view="board">🗂 보드</button>
+    <button type="button" data-view="table">📊 표</button>
+  </div>
+
+  <!-- VIEWS -->
+  <section id="view-list" class="view"><div class="list" id="list-body"></div></section>
+  <section id="view-board" class="view hidden"><div class="board" id="board-body"></div></section>
+  <section id="view-table" class="view hidden"><div class="table-wrap"><table id="table-body"></table></div></section>
+
+  <!-- EXPORT -->
+  <section class="export-section">
+    <h3>📥 내보내기</h3>
+    <div class="export-buttons">
+      <button id="btn-export-md" type="button">📝 마크다운 (.md)</button>
+      <button id="btn-export-json" type="button">📦 JSON (.json)</button>
+    </div>
+    <button class="btn-clear" id="btn-clear" type="button">🗑 오늘 일지 비우기</button>
+  </section>
+
+  <!-- ARCHIVE -->
+  <details class="archive">
+    <summary id="archive-summary">📚 지난 일지 보기</summary>
+    <div id="archive-list"></div>
+  </details>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <h3>🍒 AI StepUp 아카데미</h3>
+    <div class="credit-grid">
+      <div class="credit-line"><strong>제작</strong> 조영란 강사</div>
+      <div class="credit-line"><strong>이메일</strong> <a href="mailto:irisjo33@naver.com">irisjo33@naver.com</a></div>
+      <div class="credit-line"><strong>상호명</strong> AI StepUp 아카데미</div>
+    </div>
+    <div>
+      <a class="kakao-btn" href="http://pf.kakao.com/_cYLxjX" target="_blank" rel="noopener">💬 카카오톡 채널 바로가기</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+const KEY_TODAY = 'work-journal:today';
+const KEY_ARCHIVE = 'work-journal:archive';
+const KEY_VIEW = 'work-journal:view';
+
+const STATUS_LABEL = { planned: '예정', doing: '진행중', done: '완료' };
+const DURATION_LABEL = { m30: '30분', h1: '1시간', h2: '2시간', h4: '4시간', full: '종일' };
+const PRIO_LABEL  = { high: '상', mid: '중', low: '하' };
+const STATUS_ORDER = ['doing', 'planned', 'done'];
+const PRIO_ORDER   = { high: 0, mid: 1, low: 2 };
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+let state = { date: todayStr(), tasks: [] };
+let archive = {};
+let currentView = 'list';
+let form = { status: 'planned', duration: 'h1', priority: 'mid' };
+
+function migrate(tasks) {
+  return (tasks || []).map(t => {
+    const out = { ...t };
+    if (out.status === 'todo') out.status = 'planned';
+    if (!out.status) out.status = 'planned';
+
+    // duration migration: low/mid/high → m30/h1/h2
+    if (out.duration === 'low') out.duration = 'm30';
+    else if (out.duration === 'mid') out.duration = 'h1';
+    else if (out.duration === 'high') out.duration = 'h2';
+    if (!DURATION_LABEL[out.duration]) out.duration = 'h1';
+
+    if (!out.priority) {
+      if (out.stars) out.priority = out.stars >= 3 ? 'high' : out.stars === 2 ? 'mid' : 'low';
+      else out.priority = 'mid';
+    }
+    delete out.time;
+    delete out.stars;
+    return out;
+  });
+}
+
+function load() {
+  try {
+    const arRaw = JSON.parse(localStorage.getItem(KEY_ARCHIVE) || '{}');
+    archive = {};
+    Object.keys(arRaw).forEach(d => { archive[d] = migrate(arRaw[d]); });
+    localStorage.setItem(KEY_ARCHIVE, JSON.stringify(archive));
+
+    const t = JSON.parse(localStorage.getItem(KEY_TODAY) || 'null');
+    const today = todayStr();
+    if (t && t.date) {
+      if (t.date === today) {
+        state = { date: today, tasks: migrate(t.tasks) };
+      } else {
+        const old = migrate(t.tasks);
+        if (old.length) {
+          archive[t.date] = old;
+          localStorage.setItem(KEY_ARCHIVE, JSON.stringify(archive));
+        }
+        state = { date: today, tasks: [] };
+      }
+      save();
+    }
+    const v = localStorage.getItem(KEY_VIEW);
+    if (v === 'list' || v === 'board' || v === 'table') currentView = v;
+  } catch (e) { console.error(e); }
+}
+function save() { localStorage.setItem(KEY_TODAY, JSON.stringify(state)); }
+
+function statusIcon(s) { return s === 'done' ? '▣' : s === 'doing' ? '◧' : '□'; }
+function cycle(s)      { return s === 'planned' ? 'doing' : s === 'doing' ? 'done' : 'planned'; }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function sortTasks(arr) {
+  return [...arr].sort((a, b) => {
+    const s = STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status);
+    if (s) return s;
+    const p = PRIO_ORDER[a.priority] - PRIO_ORDER[b.priority];
+    if (p) return p;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
+}
+
+function renderList() {
+  const body = document.getElementById('list-body');
+  if (!state.tasks.length) {
+    body.innerHTML = '<div class="empty">아직 추가된 일이 없어요.<br>위에서 하나 적어보세요 🍒</div>';
+    return;
+  }
+  body.innerHTML = sortTasks(state.tasks).map(t => `
+    <div class="task ${t.status}" data-id="${t.id}">
+      <span class="status-icon">${statusIcon(t.status)}</span>
+      <span class="title">${escapeHtml(t.title)}</span>
+      <span class="badges">
+        <span class="badge badge-prio-${t.priority}">우선 ${PRIO_LABEL[t.priority]}</span>
+        <span class="badge badge-time">⏱ ${DURATION_LABEL[t.duration]}</span>
+      </span>
+      <button class="del" data-del="${t.id}" title="삭제" type="button">✕</button>
+    </div>
+  `).join('');
+}
+
+function renderBoard() {
+  const body = document.getElementById('board-body');
+  if (!state.tasks.length) {
+    body.innerHTML = '<div class="empty" style="width:100%">아직 추가된 일이 없어요 🍒</div>';
+    return;
+  }
+  const cols = ['planned', 'doing', 'done'];
+  body.innerHTML = cols.map(col => {
+    const items = sortTasks(state.tasks.filter(t => t.status === col));
+    return `
+      <div class="board-col">
+        <h3>${STATUS_LABEL[col]}<span class="count">${items.length}</span></h3>
+        ${items.length ? items.map(t => `
+          <div class="board-task ${t.status} prio-${t.priority}" data-id="${t.id}">
+            <div class="bt-title">${escapeHtml(t.title)}</div>
+            <div class="bt-meta">
+              <span class="badge badge-prio-${t.priority}">우선 ${PRIO_LABEL[t.priority]}</span>
+              <span class="badge badge-time">⏱ ${DURATION_LABEL[t.duration]}</span>
+            </div>
+          </div>
+        `).join('') : '<div style="color:var(--muted);font-size:12px;padding:10px;text-align:center">없음</div>'}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTable() {
+  const body = document.getElementById('table-body');
+  if (!state.tasks.length) {
+    body.innerHTML = '<tr><td><div class="empty" style="border:none">아직 추가된 일이 없어요 🍒</div></td></tr>';
+    return;
+  }
+  body.innerHTML = `
+    <thead>
+      <tr>
+        <th>제목</th>
+        <th>상태</th>
+        <th>소요시간</th>
+        <th>우선순위</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      ${sortTasks(state.tasks).map(t => `
+        <tr class="table-row ${t.status}" data-id="${t.id}">
+          <td class="table-title">${escapeHtml(t.title)}</td>
+          <td><span class="badge badge-${t.status}">${STATUS_LABEL[t.status]}</span></td>
+          <td><span class="badge badge-time">${DURATION_LABEL[t.duration]}</span></td>
+          <td><span class="badge badge-prio-${t.priority}">${PRIO_LABEL[t.priority]}</span></td>
+          <td><button class="tbl-del" data-del="${t.id}" type="button">✕</button></td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+}
+
+function renderArchive() {
+  const archiveList = document.getElementById('archive-list');
+  const days = Object.keys(archive).sort().reverse();
+  document.getElementById('archive-summary').textContent = '📚 지난 일지 보기' + (days.length ? ` (${days.length}일)` : '');
+  if (!days.length) {
+    archiveList.innerHTML = '<div class="empty">아직 지난 기록이 없어요.</div>';
+  } else {
+    archiveList.innerHTML = days.map(d => `
+      <div class="archive-day">
+        <h4>${d}</h4>
+        <ul>
+          ${archive[d].map(t => `<li>${escapeHtml(t.title)} · ${STATUS_LABEL[t.status]} · 우선 ${PRIO_LABEL[t.priority]} · ⏱ ${DURATION_LABEL[t.duration]}</li>`).join('')}
+        </ul>
+      </div>
+    `).join('');
+  }
+}
+
+function render() {
+  document.getElementById('today-date').textContent = state.date;
+  const total = state.tasks.length;
+  const done = state.tasks.filter(t => t.status === 'done').length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = done + '/' + total;
+
+  document.querySelectorAll('.view-tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === currentView);
+  });
+  document.getElementById('view-list').classList.toggle('hidden', currentView !== 'list');
+  document.getElementById('view-board').classList.toggle('hidden', currentView !== 'board');
+  document.getElementById('view-table').classList.toggle('hidden', currentView !== 'table');
+
+  if (currentView === 'list') renderList();
+  else if (currentView === 'board') renderBoard();
+  else renderTable();
+
+  renderArchive();
+}
+
+function updateFormToggle(field) {
+  document.querySelectorAll(`.toggle[data-field="${field}"] button`).forEach(b => {
+    b.classList.toggle('active', b.dataset.val === form[field]);
+  });
+}
+function updateAllToggles() {
+  ['status', 'duration', 'priority'].forEach(updateFormToggle);
+}
+
+function addTask() {
+  const titleEl = document.getElementById('task-title');
+  const title = titleEl.value.trim();
+  if (!title) { titleEl.focus(); return; }
+  state.tasks.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    title,
+    status: form.status,
+    duration: form.duration,
+    priority: form.priority,
+    createdAt: Date.now()
+  });
+  save();
+  titleEl.value = '';
+  form = { status: 'planned', duration: 'h1', priority: 'mid' };
+  updateAllToggles();
+  render();
+  titleEl.focus();
+}
+
+function toMarkdown() {
+  const lines = [`# 업무 일지 — ${state.date}`, ''];
+  const done = state.tasks.filter(t => t.status === 'done').length;
+  const pct = state.tasks.length ? Math.round(done/state.tasks.length*100) : 0;
+  lines.push(`**진척**: ${done}/${state.tasks.length} (${pct}%)`, '');
+
+  ['doing', 'planned', 'done'].forEach(s => {
+    const items = sortTasks(state.tasks.filter(t => t.status === s));
+    if (!items.length) return;
+    lines.push(`## ${STATUS_LABEL[s]} (${items.length})`, '');
+    items.forEach(t => {
+      const mark = s === 'done' ? 'x' : ' ';
+      lines.push(`- [${mark}] ${t.title} _(우선 ${PRIO_LABEL[t.priority]} · ⏱ ${DURATION_LABEL[t.duration]})_`);
+    });
+    lines.push('');
+  });
+  if (!state.tasks.length) lines.push('_기록 없음_', '');
+  lines.push('---', `_생성: ${new Date().toLocaleString('ko-KR')} · AI StepUp 아카데미_`);
+  return lines.join('\n');
+}
+
+function download(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  load();
+  updateAllToggles();
+  render();
+
+  // 통합 클릭 핸들러 — 우선순위대로 분기
+  document.addEventListener('click', e => {
+    // 1. 입력 폼 토글 (상태/소요시간/우선순위)
+    const toggleBtn = e.target.closest('.input-card .toggle button[data-val]');
+    if (toggleBtn) {
+      const group = toggleBtn.closest('.toggle');
+      const field = group.dataset.field;
+      form[field] = toggleBtn.dataset.val;
+      updateFormToggle(field);
+      return;
+    }
+    // 2. 뷰 탭
+    const viewBtn = e.target.closest('.view-tabs button[data-view]');
+    if (viewBtn) {
+      currentView = viewBtn.dataset.view;
+      localStorage.setItem(KEY_VIEW, currentView);
+      render();
+      return;
+    }
+    // 3. 삭제 버튼
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      e.stopPropagation();
+      const id = del.dataset.del;
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      save(); render();
+      return;
+    }
+    // 4. 카드 클릭 → 상태 순환
+    const card = e.target.closest('.task, .board-task');
+    if (card) {
+      const id = card.dataset.id;
+      const t = state.tasks.find(x => x.id === id);
+      if (t) { t.status = cycle(t.status); save(); render(); }
+    }
+  });
+
+  document.getElementById('btn-add').addEventListener('click', addTask);
+  document.getElementById('task-title').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addTask(); }
+  });
+
+  document.getElementById('btn-export-md').addEventListener('click', () => {
+    download(`work-journal-${state.date}.md`, toMarkdown(), 'text/markdown;charset=utf-8');
+  });
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    download(`work-journal-${state.date}.json`, JSON.stringify({ today: state, archive }, null, 2), 'application/json');
+  });
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    if (confirm('오늘 일지를 모두 지울까요?\n(지난 일지는 보존됩니다)')) {
+      state.tasks = []; save(); render();
+    }
+  });
+
+  setInterval(() => {
+    if (state.date !== todayStr()) { load(); render(); }
+  }, 60 * 1000);
+});
+</script>
+</body>
+</html>
